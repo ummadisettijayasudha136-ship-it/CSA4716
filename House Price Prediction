@@ -1,0 +1,92 @@
+# House Price Prediction using different learning rates
+
+# 1. Import packages
+import numpy as np
+import tensorflow as tf
+import matplotlib.pyplot as plt
+from tensorflow import keras
+from tensorflow.keras import layers
+
+# 2. Create house dataset
+X = np.array([
+    [1000, 2],
+    [1500, 3],
+    [1200, 2],
+    [1800, 3],
+    [2000, 4],
+    [2500, 4],
+    [3000, 5],
+    [2200, 3]
+], dtype=float)
+
+y = np.array([25, 35, 30, 45, 50, 65, 80, 55], dtype=float)
+
+# Normalize data
+X[:, 0] = X[:, 0] / 3000
+X[:, 1] = X[:, 1] / 5
+y = y / 100
+
+# 3. Create neural network model
+def create_model():
+    model = keras.Sequential([
+        layers.Input(shape=(2,)),
+        layers.Dense(8, activation='relu'),
+        layers.Dense(1)
+    ])
+    return model
+
+# 4. Train model with different learning rates
+learning_rates = [0.001, 0.01, 0.1]
+
+loss_values = {}
+
+for lr in learning_rates:
+
+    tf.keras.utils.set_random_seed(42)
+
+    model = create_model()
+
+    model.compile(
+        optimizer=keras.optimizers.SGD(learning_rate=lr),
+        loss='mse'
+    )
+
+    history = model.fit(
+        X, y,
+        epochs=100,
+        batch_size=1,
+        shuffle=False,
+        verbose=0
+    )
+
+    loss_values[lr] = np.array(history.history['loss'])
+
+# 5. Plot loss curves
+plt.figure(figsize=(10, 5))
+
+for lr in learning_rates:
+    plt.plot(loss_values[lr], label=f'Learning Rate = {lr}')
+
+plt.xlabel('Epochs')
+plt.ylabel('Loss (MSE)')
+plt.title('SGD Convergence with Different Learning Rates')
+plt.legend()
+plt.grid(True)
+plt.show()
+
+# 6. Display final loss values
+print("FINAL LOSS VALUES")
+
+for lr in learning_rates:
+    print(f"Learning Rate {lr}: {loss_values[lr][-1]}")
+
+# 7. Observation
+print("\nOBSERVATION:")
+print("High learning rate may cause fluctuations in loss.")
+print("Low learning rate gives stable but slower training.")
+print("A suitable learning rate provides better convergence.")
+
+# 8. Conclusion
+print("\nCONCLUSION:")
+print("A learning rate of 0.01 is a reasonable starting choice")
+print("for balancing convergence speed and stability.")
