@@ -1,0 +1,61 @@
+import numpy as np
+import tensorflow as tf
+from tensorflow import keras
+from tensorflow.keras import layers
+import matplotlib.pyplot as plt
+
+# 1. Set random seeds for reproducibility
+np.random.seed(42)
+tf.random.set_seed(42)
+
+# 2. Generate synthetic student dataset (200 students)
+# Features: [Attendance (%), Internal Assessment Marks (out of 50)]
+num_samples = 200
+attendance = np.random.uniform(50, 100, num_samples)
+internal_marks = np.random.uniform(15, 50, num_samples)
+
+# Target: Final Exam Score (out of 100) with slight random noise
+exam_scores = (0.4 * attendance) + (1.1 * internal_marks) + np.random.normal(0, 3, num_samples)
+exam_scores = np.clip(exam_scores, 0, 100)
+
+# Normalize inputs (0 to 1 scale) for stable neural network training
+X = np.column_stack((attendance / 100.0, internal_marks / 50.0))
+y = exam_scores / 100.0
+
+# 3. Helper function to build identical neural networks
+def create_model():
+    model = keras.Sequential([
+        layers.Dense(16, activation='relu', input_shape=(2,)),
+        layers.Dense(8, activation='relu'),
+        layers.Dense(1)  # Linear output for regression (predicting score)
+    ])
+    return model
+
+# 4. Train Model 1: Batch Gradient Descent (batch_size = full dataset)
+model_gd = create_model()
+model_gd.compile(optimizer=keras.optimizers.SGD(learning_rate=0.05), loss='mse')
+history_gd = model_gd.fit(X, y, epochs=60, batch_size=num_samples, verbose=0)
+
+# 5. Train Model 2: Stochastic Gradient Descent (SGD, batch_size = 1 sample at a time)
+model_sgd = create_model()
+model_sgd.compile(optimizer=keras.optimizers.SGD(learning_rate=0.05), loss='mse')
+history_sgd = model_sgd.fit(X, y, epochs=60, batch_size=1, verbose=0)
+
+# 6. Store loss values using NumPy arrays
+loss_gd = np.array(history_gd.history['loss'])
+loss_sgd = np.array(history_sgd.history['loss'])
+
+print(f"Final Loss (Batch Gradient Descent): {loss_gd[-1]:.6f}")
+print(f"Final Loss (Stochastic Gradient Descent): {loss_sgd[-1]:.6f}")
+
+# 7. Plot the loss curves using Matplotlib
+plt.figure(figsize=(10, 5))
+plt.plot(loss_gd, label='Batch Gradient Descent (Smooth & Slow)', linewidth=2, color='blue')
+plt.plot(loss_sgd, label='Stochastic Gradient Descent - SGD (Fluctuating)', linewidth=1.5, color='orange', alpha=0.8)
+
+plt.title('Student Performance Prediction: Training Loss Comparison')
+plt.xlabel('Epochs')
+plt.ylabel('Mean Squared Error (Loss)')
+plt.legend()
+plt.grid(True, linestyle='--', alpha=0.6)
+plt.show()
