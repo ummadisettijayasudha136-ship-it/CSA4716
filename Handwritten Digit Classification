@@ -1,0 +1,106 @@
+# Handwritten Digit Classification using SGD and Momentum
+
+# 1. Import packages
+import numpy as np
+import tensorflow as tf
+import matplotlib.pyplot as plt
+from tensorflow import keras
+from tensorflow.keras import layers
+
+# 2. Load handwritten digit dataset
+(x_train, y_train), (x_test, y_test) = keras.datasets.mnist.load_data()
+
+# 3. Normalize images
+x_train = x_train.astype('float32') / 255.0
+x_test = x_test.astype('float32') / 255.0
+
+# 4. Create neural network model
+def create_model():
+    model = keras.Sequential([
+        layers.Input(shape=(28, 28)),
+        layers.Flatten(),
+        layers.Dense(128, activation='relu'),
+        layers.Dense(10, activation='softmax')
+    ])
+    return model
+
+# 5. Train using SGD
+tf.keras.utils.set_random_seed(42)
+
+sgd_model = create_model()
+
+sgd_model.compile(
+    optimizer=keras.optimizers.SGD(learning_rate=0.01),
+    loss='sparse_categorical_crossentropy',
+    metrics=['accuracy']
+)
+
+sgd_history = sgd_model.fit(
+    x_train, y_train,
+    epochs=10,
+    batch_size=128,
+    validation_data=(x_test, y_test),
+    verbose=1
+)
+
+sgd_loss = np.array(sgd_history.history['loss'])
+
+# 6. Train using Momentum
+tf.keras.utils.set_random_seed(42)
+
+momentum_model = create_model()
+
+momentum_model.compile(
+    optimizer=keras.optimizers.SGD(
+        learning_rate=0.01,
+        momentum=0.9
+    ),
+    loss='sparse_categorical_crossentropy',
+    metrics=['accuracy']
+)
+
+momentum_history = momentum_model.fit(
+    x_train, y_train,
+    epochs=10,
+    batch_size=128,
+    validation_data=(x_test, y_test),
+    verbose=1
+)
+
+momentum_loss = np.array(momentum_history.history['loss'])
+
+# 7. Compare epoch-wise loss
+print("Epoch-wise Loss Comparison")
+print("Epoch    SGD Loss    Momentum Loss")
+
+for i in range(10):
+    print(f"{i+1}       {sgd_loss[i]:.4f}       {momentum_loss[i]:.4f}")
+
+# 8. Plot loss curves
+plt.figure(figsize=(10, 5))
+
+plt.plot(sgd_loss, marker='o', label='SGD')
+plt.plot(momentum_loss, marker='s', label='Momentum')
+
+plt.xlabel('Epochs')
+plt.ylabel('Training Loss')
+plt.title('SGD vs Momentum Convergence')
+plt.legend()
+plt.grid(True)
+plt.show()
+
+# 9. Display accuracy
+print("\nSGD Test Accuracy:")
+print(sgd_model.evaluate(x_test, y_test, verbose=0)[1])
+
+print("\nMomentum Test Accuracy:")
+print(momentum_model.evaluate(x_test, y_test, verbose=0)[1])
+
+# 10. Conclusion
+print("\nOBSERVATION:")
+print("SGD takes more updates to reduce the loss.")
+print("Momentum helps speed up convergence.")
+
+print("\nCONCLUSION:")
+print("Momentum uses previous updates to improve learning speed.")
+print("It reduces fluctuations when gradients point in similar directions.")
