@@ -1,0 +1,111 @@
+# Disease Risk Classification using Gradient Descent and Adam
+
+# 1. Import packages
+import numpy as np
+import tensorflow as tf
+import matplotlib.pyplot as plt
+from tensorflow import keras
+from tensorflow.keras import layers
+
+# 2. Create patient dataset
+X = np.array([
+    [25, 110, 70],
+    [35, 120, 80],
+    [45, 130, 85],
+    [50, 140, 90],
+    [60, 150, 95],
+    [30, 115, 75],
+    [55, 145, 92],
+    [65, 160, 100],
+    [40, 125, 82],
+    [70, 170, 105]
+], dtype=float)
+
+y = np.array([0, 0, 0, 1, 1, 0, 1, 1, 0, 1])
+
+# 3. Normalize input data
+X = X / np.array([100, 200, 120])
+
+# 4. Create neural network model
+def create_model():
+    model = keras.Sequential([
+        layers.Input(shape=(3,)),
+        layers.Dense(8, activation='relu'),
+        layers.Dense(1, activation='sigmoid')
+    ])
+    return model
+
+# 5. Train using Gradient Descent
+tf.keras.utils.set_random_seed(42)
+
+gd_model = create_model()
+
+gd_model.compile(
+    optimizer=keras.optimizers.SGD(learning_rate=0.01),
+    loss='binary_crossentropy',
+    metrics=['accuracy']
+)
+
+gd_history = gd_model.fit(
+    X, y,
+    epochs=100,
+    batch_size=10,
+    verbose=0
+)
+
+gd_loss = np.array(gd_history.history['loss'])
+
+# 6. Train using Adam
+tf.keras.utils.set_random_seed(42)
+
+adam_model = create_model()
+
+adam_model.compile(
+    optimizer=keras.optimizers.Adam(learning_rate=0.01),
+    loss='binary_crossentropy',
+    metrics=['accuracy']
+)
+
+adam_history = adam_model.fit(
+    X, y,
+    epochs=100,
+    batch_size=10,
+    verbose=0
+)
+
+adam_loss = np.array(adam_history.history['loss'])
+
+# 7. Compare epoch-wise loss
+print("Epoch-wise Loss Comparison")
+print("Epoch     GD Loss     Adam Loss")
+
+for i in range(100):
+    print(f"{i+1}       {gd_loss[i]:.4f}       {adam_loss[i]:.4f}")
+
+# 8. Plot loss curves
+plt.figure(figsize=(10, 5))
+
+plt.plot(gd_loss, label='Gradient Descent')
+plt.plot(adam_loss, label='Adam')
+
+plt.xlabel('Epochs')
+plt.ylabel('Training Loss')
+plt.title('Gradient Descent vs Adam')
+plt.legend()
+plt.grid(True)
+plt.show()
+
+# 9. Display final loss
+print("\nFinal Gradient Descent Loss:", gd_loss[-1])
+print("Final Adam Loss:", adam_loss[-1])
+
+# 10. Display observations
+print("\nOBSERVATION:")
+print("Gradient Descent takes more epochs to reduce loss.")
+print("Adam generally reduces loss faster.")
+print("Adam adjusts learning rates automatically.")
+
+# 11. Conclusion
+print("\nCONCLUSION:")
+print("Adam provides faster convergence using adaptive learning rates.")
+print("Gradient Descent has a slower but straightforward learning process.")
