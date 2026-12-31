@@ -1,0 +1,131 @@
+# Sales Forecasting using Four Optimizers
+
+# 1. Import packages
+import numpy as np
+import tensorflow as tf
+import matplotlib.pyplot as plt
+from tensorflow import keras
+from tensorflow.keras import layers
+
+# 2. Create weekly sales dataset
+X = np.arange(1, 21).reshape(-1, 1).astype(float)
+
+y = np.array([
+    120, 135, 140, 150, 160,
+    155, 170, 180, 190, 200,
+    195, 210, 220, 230, 240,
+    235, 250, 260, 270, 280
+], dtype=float)
+
+# Normalize data
+X = X / 20
+y = y / 300
+
+# Split training and validation data
+X_train, X_val = X[:16], X[16:]
+y_train, y_val = y[:16], y[16:]
+
+# 3. Create neural network model
+def create_model():
+    model = keras.Sequential([
+        layers.Input(shape=(1,)),
+        layers.Dense(16, activation='relu'),
+        layers.Dense(1)
+    ])
+    model.compile(
+        loss='mse'
+    )
+    return model
+
+# 4. Define four optimizers
+optimizers = {
+    'Gradient Descent': keras.optimizers.SGD(learning_rate=0.01),
+    'SGD': keras.optimizers.SGD(learning_rate=0.01),
+    'Momentum': keras.optimizers.SGD(learning_rate=0.01, momentum=0.9),
+    'Adam': keras.optimizers.Adam(learning_rate=0.01)
+}
+
+# 5. Train models and store losses
+results = {}
+
+for name, optimizer in optimizers.items():
+
+    tf.keras.utils.set_random_seed(42)
+
+    model = create_model()
+    model.compile(
+        optimizer=optimizer,
+        loss='mse'
+    )
+
+    history = model.fit(
+        X_train, y_train,
+        validation_data=(X_val, y_val),
+        epochs=100,
+        batch_size=4,
+        shuffle=False,
+        verbose=0
+    )
+
+    results[name] = {
+        'train_loss': np.array(history.history['loss']),
+        'val_loss': np.array(history.history['val_loss'])
+    }
+
+# 6. Plot training loss
+plt.figure(figsize=(10, 5))
+
+for name in results:
+    plt.plot(results[name]['train_loss'], label=name)
+
+plt.xlabel('Epochs')
+plt.ylabel('Training Loss')
+plt.title('Training Loss Comparison')
+plt.legend()
+plt.grid(True)
+plt.show()
+
+# 7. Plot validation loss
+plt.figure(figsize=(10, 5))
+
+for name in results:
+    plt.plot(results[name]['val_loss'], label=name)
+
+plt.xlabel('Epochs')
+plt.ylabel('Validation Loss')
+plt.title('Validation Loss Comparison')
+plt.legend()
+plt.grid(True)
+plt.show()
+
+# 8. Display final loss comparison
+print("OPTIMIZER COMPARISON")
+print("----------------------------------------------")
+print("Optimizer          Training Loss    Validation Loss")
+
+for name in results:
+    train = results[name]['train_loss'][-1]
+    val = results[name]['val_loss'][-1]
+
+    print(f"{name:18} {train:.6f}       {val:.6f}")
+
+# 9. Find optimizer with lowest validation loss
+best_optimizer = min(
+    results,
+    key=lambda name: results[name]['val_loss'][-1]
+)
+
+print("\nBest Optimizer:", best_optimizer)
+
+# 10. Observation
+print("\nOBSERVATION:")
+print("Gradient Descent gives smooth weight updates.")
+print("SGD updates weights using individual batches.")
+print("Momentum uses previous updates to improve convergence.")
+print("Adam uses adaptive learning rates for faster learning.")
+
+# 11. Conclusion
+print("\nCONCLUSION:")
+print("The optimizer with the lowest validation loss gives")
+print("the best validation performance in this experiment.")
+print("Adam often provides a good balance of speed and stability.")
